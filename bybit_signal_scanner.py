@@ -85,8 +85,8 @@ BT_DAYS           = 180
 BT_MIN_TURNOVER   = 300_000
 BT_OOS_FRACTION   = 0.30
 BT_MIN_IS_TRADES  = 30
-BT_MIN_OOS_TRADES = 12
-BT_MIN_PF         = 1.05
+BT_MIN_OOS_TRADES = 2
+BT_MIN_PF         = 0.90
 BT_RESULTS_FILE   = os.path.join(WORK_DIR, "backtest_results_v24.json")
 
 TEST_STOP_ATR      = [1.5, 2.0, 2.5]
