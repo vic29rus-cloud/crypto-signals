@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-BYBIT SWEEP SCANNER v25 — DUAL + AUTO (единый файл)
+BYBIT SWEEP SCANNER v25 — DUAL + AUTO (единый файл, FIXED)
   --mode backtest  оптимизация на длинной истории, walk-forward IS/OOS
   --mode scan      боевой сканер: вход по закрытию 15m из WS, выход по WS-тикам
   --mode auto      супервизор: сам бэктестит, валидирует, перезапускает, откатывает
@@ -59,13 +59,13 @@ BT_MIN_IS_TRADES, BT_MIN_OOS_TRADES, BT_MIN_PF = 40, 25, 1.15
 TEST_STOP_ATR = [1.5, 2.0, 2.5]
 TEST_TP_RR = [1.0, 1.5, 2.0, 2.5]
 TEST_HOLD = [20, 40, 64]
-TEST_MIN_STOP_PCT = [0.0, 0.30]
+TEST_MIN_STOP_PCT = [0.0, 0.30, 0.60]
 TEST_RSI = [(30, 80), (40, 80), (30, 90)]
 TEST_ADX = [(10, 60), (15, 55), (20, 60)]
 TEST_VOL = [1.0, 1.1, 1.2]
 TEST_CVD = [False, True]
 TEST_TREND15 = [True, False]
-TEST_SIDES = [(True, True), (False, True), (True, False)]   # (allow_long, allow_short)
+TEST_SIDES = [(True, True), (False, True), (True, False)]
 TEST_GUARDS_SIDE = ["both", "long"]
 
 BTC_DROP_6H_PCT, BTC_ADX_BLOCK = -3.5, 50
@@ -231,7 +231,6 @@ def prepare(df, P):
     return d
 
 def setup_at(d, i, P):
-    """Единственное определение сетапа. i — индекс ЗАКРЫТОЙ свечи."""
     if d is None or i < 40 or i >= len(d): return None
     r = d.iloc[i]
     a, hi, lo = float(r["atr"]), float(r["acc_hi"]), float(r["acc_lo"])
@@ -291,7 +290,7 @@ def build_signal(symbol, s, P, g_ok=True):
             "atr": s["atr"], "expires": time.time() + 1800, "rsi": s["rsi"], "adx": s["adx"],
             "vol_ratio": s["vol_ratio"], **lv}
 
-# ==================== ДВИЖОК ПОЗИЦИИ (общий бой/бэктест) ====================
+# ==================== ДВИЖОК ПОЗИЦИИ ====================
 def new_position(entry, stop, target, risk, atr_ref, entry_ts, side):
     return {"entry": float(entry), "stop": float(stop), "initial_stop": float(stop), "side": side,
             "target": float(target), "risk": float(risk), "atr_ref": float(atr_ref),
@@ -332,7 +331,6 @@ def advance_position(pos, price, now_ts, P, check_time=True):
     return None
 
 def simulate_setup(s, fut, P):
-    """fut — numpy (n,3): high, low, close. Внутри бара сначала adverse."""
     lv = build_levels(s["side"], s["entry"], s["sweep_level"], s["atr"], P)
     if lv is None or fut is None or len(fut) == 0: return None
     ets = s["ts"] + CANDLE_SEC
@@ -406,7 +404,7 @@ def evaluate_single(P, setups, split_ts):
 def run_backtest(days=BT_DAYS, top_n=BT_TOP_N, use_cache=True, quick=False,
                  params_path=PARAMS_FILE, baseline_path=None):
     t0 = time.time(); base = load_params(params_path if os.path.exists(params_path) else None)
-    base["allow_long"] = base["allow_short"] = True     # сырьё собираем по обеим сторонам
+    base["allow_long"] = base["allow_short"] = True
     print("=" * 84)
     print(f"🚀 BACKTEST v25 DUAL | {days} сут | топ-{top_n} по обороту | OOS {int(BT_OOS_FRACTION*100)}%")
     print("=" * 84)
@@ -544,7 +542,9 @@ def run_backtest(days=BT_DAYS, top_n=BT_TOP_N, use_cache=True, quick=False,
                                "hold_candles": hc, "min_stop_pct": msp},
                     "is": IS, "oos": OOS, "all": ALL,
                     "sides": {"long": metrics_from(R[m & ~is_short]),
-                              "short": metrics_from(R[m & is_short])}})
+                              "short": metrics_from(R[m & is_short])},
+                    "sides_oos": {"long": metrics_from(R[mo & ~is_short]),
+                                  "short": metrics_from(R[mo & is_short])}})
     if not results:
         print("\n❌ Ни одна комбинация не прошла IS/OOS-порог. Увеличьте --days/--pairs."); return None
     results.sort(key=lambda x: x["robust"], reverse=True)
@@ -558,10 +558,11 @@ def run_backtest(days=BT_DAYS, top_n=BT_TOP_N, use_cache=True, quick=False,
               f"Guards{p['guards']}/{p['guards_side']} LONG={p['allow_long']} SHORT={p['allow_short']}")
         print("    IS :", _fmt_m(r["is"])); print("    OOS:", _fmt_m(r["oos"]))
         print("    L  :", _fmt_m(r["sides"]["long"])); print("    S  :", _fmt_m(r["sides"]["short"]))
+        print("    L_oos:", _fmt_m(r["sides_oos"]["long"])); print("    S_oos:", _fmt_m(r["sides_oos"]["short"]))
 
     best = results[0]; P = dict(base); P.update(best["params"])
     metrics = {"is": best["is"], "oos": best["oos"], "all": best["all"], "sides": best["sides"],
-               "pairs": len(pairs), "days": round((ts_max - ts_min) / 86_400_000, 1), "setups": n,
+               "sides_oos": best.get("sides_oos"), "pairs": len(pairs), "days": round((ts_max - ts_min) / 86_400_000, 1), "setups": n,
                "note": "spot universe by current turnover (survivorship); intra-bar adverse-first"}
     if baseline_path and os.path.exists(baseline_path):
         _, _, b_oos = evaluate_single(load_params(baseline_path), setups, split_ts)
@@ -571,7 +572,8 @@ def run_backtest(days=BT_DAYS, top_n=BT_TOP_N, use_cache=True, quick=False,
     _wj(BT_RESULTS_FILE, results[:50])
     print(f"\n✅ Записано: {params_path}\n⏱ {time.time()-t0:.0f} сек")
     return P
-                     # ============================================================================
+
+# ============================================================================
 # ====================  ЧАСТЬ 2: LIVE SCAN + AUTO SUPERVISOR  ================
 # ============================================================================
 
@@ -620,7 +622,6 @@ ENTRY_LOCK = threading.RLock()
 _TG_LOCK = threading.Lock(); _TG_NEXT = [0.0]
 
 def spawn(fn, name):
-    """Поток с автовосстановлением: упал — залогировал и перезапустился."""
     def wrapper():
         while not STOP_EVENT.is_set():
             try:
@@ -681,7 +682,6 @@ def _post(chat_id, text):
     return False
 
 def send_telegram(text):
-    """Неблокирующая: WS-потоки никогда не ждут Telegram."""
     if not TELEGRAM_BOT_TOKEN: return
     if TG_WORKER_ON: TG_QUEUE.put(text); return
     with sub_lock: targets = list(subscribers)
@@ -772,7 +772,6 @@ def append_trade(t):
     except Exception as e: logger.error("append_trade: %s", e)
 
 def can_enter(sym, side):
-    """Вызывать ТОЛЬКО внутри ENTRY_LOCK."""
     now = time.time()
     with cb_lock:
         if now < float(cb.get("paused_until", 0)): return False
@@ -874,7 +873,7 @@ def signal_worker():
         except Exception as e: logger.warning("setup %s: %s", sym, e)
 
 def try_fill(sym, price):
-    with ENTRY_LOCK:                      # проверка + открытие атомарно
+    with ENTRY_LOCK:
         now = time.time()
         with armed_lock: sig = ARMED.get(sym)
         if not sig: return
@@ -1160,7 +1159,6 @@ def universe_loop():
         except Exception as e: logger.warning("universe: %s", e)
 
 def realtime_eval_loop():
-    """Без repaint: только ЗАКРЫТЫЕ свечи и только короткий список."""
     while not STOP_EVENT.is_set():
         time.sleep(RT_PERIOD_S)
         try:
@@ -1391,6 +1389,7 @@ AUTO_DEFAULTS = {
     "wait_for_flat": True, "max_flat_wait_s": 3600, "graceful_stop_s": 60,
     "rollback_enabled": True, "rollback_min_trades": 20,
     "rollback_window": 30, "rollback_min_exp": -0.15,
+    "require_validated": True,
 }
 
 def load_auto_cfg():
@@ -1419,14 +1418,14 @@ def gate_result(ch, champ_metrics, cfg):
     if IS["exp"] < cfg["min_is_exp"]: f.append(f"IS exp {IS['exp']}<{cfg['min_is_exp']}")
     if IS["exp"] > 0 and OOS["exp"] < cfg["max_degradation"] * IS["exp"]:
         f.append(f"деградация {IS['exp']}→{OOS['exp']}")
-    base = (champ_metrics or {}).get("baseline_oos") or (champ_metrics or {}).get("oos")
+    base = m.get("baseline_oos") or (champ_metrics or {}).get("oos")
     if base and OOS["exp"] < base["exp"] + cfg["beat_champion_by"]:
         f.append(f"не побил чемпиона {OOS['exp']} vs {base['exp']}+{cfg['beat_champion_by']}")
     if cfg.get("side_check"):
         p = ch.get("params", {})
         for sd, key in (("long", "allow_long"), ("short", "allow_short")):
             if p.get(key):
-                sm = (m.get("sides") or {}).get(sd)
+                sm = (m.get("sides_oos") or m.get("sides") or {}).get(sd)
                 if sm and sm["trades"] >= cfg["min_side_trades"] and sm["exp"] < cfg["min_side_exp"]:
                     f.append(f"{sd} убыточен: {sm['trades']} сделок exp {sm['exp']}")
     rep = f"IS {_fmt_m(IS)}\nOOS {_fmt_m(OOS)}" + (f"\nЧемпион OOS {_fmt_m(base)}" if base else "")
@@ -1459,8 +1458,14 @@ def live_expectancy(since_ts, window):
 
 def _spawn(mode, extra, log=None):
     cmd = [sys.executable, os.path.abspath(__file__), "--mode", mode] + extra
-    nice = (lambda: os.nice(10)) if (mode == "backtest" and os.name == "posix") else None
-    return subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT if log else None, preexec_fn=nice)
+    if mode == "backtest" and os.name == "posix" and shutil.which("nice"):
+        cmd = ["nice", "-n", "10"] + cmd
+    p = subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT if log else None)
+    if mode == "backtest" and os.name == "posix":
+        try:
+            with open(f"/proc/{p.pid}/oom_score_adj", "w") as f: f.write("500")
+        except Exception: pass
+    return p
 
 def stop_child(proc, cfg):
     if proc is None or proc.poll() is not None: return
@@ -1491,7 +1496,8 @@ def run_auto():
     auto_notify(f"🤖 <b>AUTO-режим запущен</b>\nПереобучение каждые {cfg['retrain_every_h']} ч · "
                 f"{cfg['bt_days']} сут · топ-{cfg['bt_pairs']} пар\n"
                 f"Гейт: OOS ≥{cfg['min_oos_trades']} сделок, PF ≥{cfg['min_oos_pf']}, exp ≥{cfg['min_oos_exp']}R\n"
-                f"Откат при exp < {cfg['rollback_min_exp']}R на {cfg['rollback_window']} сделках")
+                f"Откат при exp < {cfg['rollback_min_exp']}R на {cfg['rollback_window']} сделках\n"
+                f"Ожидание валидации до старта: {cfg.get('require_validated')}")
     try:
         while not STOP_EVENT.is_set():
             now = time.time()
@@ -1499,8 +1505,9 @@ def run_auto():
                 if child is not None:
                     auto_notify(f"⚠️ Сканер завершился (code={child.returncode}), перезапуск")
                     time.sleep([5, 15, 60, 300][min(fails, 3)]); fails += 1
-                child = _spawn("scan", ["--params", PARAMS_FILE])
-                logger.info("scan pid=%s", child.pid)
+                if os.path.exists(PARAMS_FILE) or not cfg.get("require_validated", True):
+                    child = _spawn("scan", ["--params", PARAMS_FILE])
+                    logger.info("scan pid=%s", child.pid)
 
             if bt_proc is None and now >= next_retrain:
                 auto_notify("🧪 Запускаю бэктест-челленджер…")
@@ -1526,8 +1533,10 @@ def run_auto():
                     st = _rj(AUTO_STATE_FILE); st["next_retrain_ts"] = next_retrain
                     st["last_retrain_ts"] = time.time(); _wj(AUTO_STATE_FILE, st)
                     ch = _rj(CHALLENGER_FILE)
-                    if rc != 0 or not ch:
-                        auto_notify(f"❌ Бэктест не удался (code={rc}). См. backtest_last.log")
+                    if rc != 0:
+                        auto_notify(f"❌ Бэктест упал (code={rc}). См. backtest_last.log")
+                    elif not ch:
+                        auto_notify("🛡 Бэктест прошёл, но ни одна комбинация не прошла IS/OOS-пороги. Параметры не меняю.")
                     else:
                         ok, rep = gate_result(ch, _rj(PARAMS_FILE).get("metrics"), cfg)
                         auto_notify(("🏆 <b>Челленджер принят</b>\n" if ok else "🛡 <b>Челленджер отклонён</b>\n") + esc(rep))
