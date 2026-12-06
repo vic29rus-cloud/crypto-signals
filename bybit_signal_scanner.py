@@ -1510,7 +1510,7 @@ def run_auto():
                 f"Откат при exp < {cfg['rollback_min_exp']}R на {cfg['rollback_window']} сделках\n"
                 f"Ожидание валидации до старта: {cfg.get('require_validated')}")
     try:
-        while not STOP_EVENT.is_set():
+                while not STOP_EVENT.is_set():
             now = time.time()
             if child is None or child.poll() is not None:
                 if child is not None:
@@ -1558,7 +1558,7 @@ def run_auto():
                             child = _spawn("scan", ["--params", PARAMS_FILE]); fails = 0
                             auto_notify(f"✅ <b>Сканер перезапущен</b> · поколение {_rj(AUTO_STATE_FILE).get('generation')}")
 
-                        if cfg["rollback_enabled"] and now - last_rb > 900:
+            if cfg["rollback_enabled"] and now - last_rb > 900:
                 last_rb = now
                 stt = _rj(AUTO_STATE_FILE)
                 exp, n = live_expectancy(float(stt.get("applied_ts", 0)), cfg["rollback_window"])
