@@ -1562,7 +1562,7 @@ def run_auto():
                 last_rb = now
                 stt = _rj(AUTO_STATE_FILE)
                 exp, n = live_expectancy(float(stt.get("applied_ts", 0)), cfg["rollback_window"])
-                if exp is not None and n >= cfg["rollback_min_trades"] and exp < cfg["rollback_min_exp"]:
+                               if exp is not None and n >= cfg["rollback_min_trades"] and exp < cfg["rollback_min_exp"]:
                     prev = stt.get("prev_file")
                     if prev and os.path.exists(prev):
                         shutil.copy2(prev, PARAMS_FILE)
@@ -1572,7 +1572,11 @@ def run_auto():
                         next_retrain = time.time() + cfg["retrain_every_h"] * 3600
                         stt["next_retrain_ts"] = next_retrain; _wj(AUTO_STATE_FILE, stt)
                     else:
-                        auto_notify(f"⚠️ Экспектация {exp:+.3f}R на {n} сделках, но откатывать некуда.")
+                        last_spam = float(stt.get("last_spam_ts", 0))
+                        if time.time() - last_spam > 86400:  # Раз в 24 часа
+                            auto_notify(f"⚠️ Экспектация {exp:+.3f}R на {n} сделках, но откатывать некуда.")
+                            stt["last_spam_ts"] = time.time()
+                            _wj(AUTO_STATE_FILE, stt)
             time.sleep(5)
     finally:
         STOP_EVENT.set(); stop_child(child, cfg)
