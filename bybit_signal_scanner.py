@@ -1510,7 +1510,7 @@ def run_auto():
                 f"Откат при exp < {cfg['rollback_min_exp']}R на {cfg['rollback_window']} сделках\n"
                 f"Ожидание валидации до старта: {cfg.get('require_validated')}")
     try:
-                while not STOP_EVENT.is_set():
+        while not STOP_EVENT.is_set():
             now = time.time()
             if child is None or child.poll() is not None:
                 if child is not None:
