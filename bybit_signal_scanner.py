@@ -1558,11 +1558,11 @@ def run_auto():
                             child = _spawn("scan", ["--params", PARAMS_FILE]); fails = 0
                             auto_notify(f"✅ <b>Сканер перезапущен</b> · поколение {_rj(AUTO_STATE_FILE).get('generation')}")
 
-            if cfg["rollback_enabled"] and now - last_rb > 900:
+                        if cfg["rollback_enabled"] and now - last_rb > 900:
                 last_rb = now
                 stt = _rj(AUTO_STATE_FILE)
                 exp, n = live_expectancy(float(stt.get("applied_ts", 0)), cfg["rollback_window"])
-                               if exp is not None and n >= cfg["rollback_min_trades"] and exp < cfg["rollback_min_exp"]:
+                if exp is not None and n >= cfg["rollback_min_trades"] and exp < cfg["rollback_min_exp"]:
                     prev = stt.get("prev_file")
                     if prev and os.path.exists(prev):
                         shutil.copy2(prev, PARAMS_FILE)
@@ -1573,7 +1573,7 @@ def run_auto():
                         stt["next_retrain_ts"] = next_retrain; _wj(AUTO_STATE_FILE, stt)
                     else:
                         last_spam = float(stt.get("last_spam_ts", 0))
-                        if time.time() - last_spam > 86400:  # Раз в 24 часа
+                        if time.time() - last_spam > 86400:
                             auto_notify(f"⚠️ Экспектация {exp:+.3f}R на {n} сделках, но откатывать некуда.")
                             stt["last_spam_ts"] = time.time()
                             _wj(AUTO_STATE_FILE, stt)
