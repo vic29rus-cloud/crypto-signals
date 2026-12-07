@@ -911,11 +911,12 @@ def open_position(sym, sig, price, lv):
     with tt_lock: trade_times.append(now); entry_30.append(now)
     with armed_lock: ARMED.pop(sym, None)
     save_state(); update_ticker_subscription()
-    sgn = 1 if sig["side"] == "short" else -1
+        sl_pct = (lv['stop'] - price) / price * 100
+    tp_pct = (lv['target'] - price) / price * 100
     send_telegram(f"{'🔴' if sig['side']=='short' else '🟢'} <b>ВХОД {sig['side'].upper()}</b>\n"
                   f"Пара: {tv_link(sym)}\nЦена: {price:.8g}\n"
-                  f"🛑 SL {lv['stop']:.8g} ({sgn*(lv['stop']-price)/price*100:+.2f}%)\n"
-                  f"🎯 TP {lv['target']:.8g} ({sgn*(lv['target']-price)/price*100:+.2f}%)\n"
+                  f"🛑 SL {lv['stop']:.8g} ({sl_pct:+.2f}%)\n"
+                  f"🎯 TP {lv['target']:.8g} ({tp_pct:+.2f}%)\n"
                   f"Risk {lv['risk_pct']:.2f}% · RR {lv['rr']:.2f} · издержки {P['fee_pct']:.2f}%\n"
                   f"🔒 BE +{P['be_at_r']}R · трейл {P['trail_atr']}ATR · холд {P['hold_candles']} свечей")
     logger.info("OPEN %s %s %.8g sl=%.8g tp=%.8g", sym, sig["side"], price, lv["stop"], lv["target"])
