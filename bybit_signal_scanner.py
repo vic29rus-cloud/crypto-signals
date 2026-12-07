@@ -911,7 +911,7 @@ def open_position(sym, sig, price, lv):
     with tt_lock: trade_times.append(now); entry_30.append(now)
     with armed_lock: ARMED.pop(sym, None)
     save_state(); update_ticker_subscription()
-        sl_pct = (lv['stop'] - price) / price * 100
+            sl_pct = (lv['stop'] - price) / price * 100
     tp_pct = (lv['target'] - price) / price * 100
     send_telegram(f"{'🔴' if sig['side']=='short' else '🟢'} <b>ВХОД {sig['side'].upper()}</b>\n"
                   f"Пара: {tv_link(sym)}\nЦена: {price:.8g}\n"
