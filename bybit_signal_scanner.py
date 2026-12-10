@@ -318,6 +318,10 @@ def advance_position(pos, price, now_ts, P, check_time=True):
     if pos.get("closed") or not price or price <= 0: return None
     e, risk, ar, side = pos["entry"], pos["risk"], pos["atr_ref"], pos["side"]
     if e <= 0 or risk <= 0 or ar <= 0: return None
+        # Жесткий тайм-стоп для всех (3 дня)
+    if check_time and (now_ts - pos["entry_ts"]) >= P["hold_candles"] * CANDLE_SEC * 3:
+        return _close_pos(pos, price, now_ts, "time_max")
+    # Обычный тайм-стоп (16 часов), если не в BE
     if check_time and not pos.get("be_moved", False) and (now_ts - pos["entry_ts"]) >= P["hold_candles"] * CANDLE_SEC:
         return _close_pos(pos, price, now_ts, "time")
     if side == "short":
