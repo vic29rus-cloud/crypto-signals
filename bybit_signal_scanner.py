@@ -286,6 +286,7 @@ def build_signal(symbol, s, P, g_ok=True):
     if not passes_filters(s, P) or guard_blocks(s["side"], P, g_ok): return None
     lv = build_levels(s["side"], s["entry"], s["sweep_level"], s["atr"], P)
     if not lv or lv["risk_pct"] < P["min_stop_pct"] - 1e-9: return None
+    if lv["risk_pct"] > 8.0: return None
     
     # Считаем потенциальную прибыль в процентах
     if s["side"] == "short":
@@ -293,7 +294,7 @@ def build_signal(symbol, s, P, g_ok=True):
     else:
         tp_pct = (lv["target"] - s["entry"]) / s["entry"] * 100
         
-    # ФИЛЬТР: Если тейк меньше 10%, пропускаем сетап
+    # ФИЛЬТР: Если тейк меньше 8%, пропускаем сетап
     if tp_pct < 8.0:
         return None
         
