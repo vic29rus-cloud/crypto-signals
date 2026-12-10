@@ -294,7 +294,7 @@ def build_signal(symbol, s, P, g_ok=True):
         tp_pct = (lv["target"] - s["entry"]) / s["entry"] * 100
         
     # ФИЛЬТР: Если тейк меньше 10%, пропускаем сетап
-    if tp_pct < 10.0:
+    if tp_pct < 8.0:
         return None
         
     return {"symbol": symbol, "side": s["side"], "entry": s["entry"], "sweep_level": s["sweep_level"],
@@ -317,7 +317,7 @@ def advance_position(pos, price, now_ts, P, check_time=True):
     if pos.get("closed") or not price or price <= 0: return None
     e, risk, ar, side = pos["entry"], pos["risk"], pos["atr_ref"], pos["side"]
     if e <= 0 or risk <= 0 or ar <= 0: return None
-    if check_time and (now_ts - pos["entry_ts"]) >= P["hold_candles"] * CANDLE_SEC:
+    if check_time and not pos.get("be_moved", False) and (now_ts - pos["entry_ts"]) >= P["hold_candles"] * CANDLE_SEC:
         return _close_pos(pos, price, now_ts, "time")
     if side == "short":
         if price < pos["lowest"]: pos["lowest"] = float(price)
