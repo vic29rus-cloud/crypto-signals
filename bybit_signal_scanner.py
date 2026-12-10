@@ -1390,7 +1390,7 @@ AUTO_LOG_FILE   = os.path.join(WORK_DIR, "sweep_auto.log")
 os.makedirs(PARAMS_HIST_DIR, exist_ok=True)
 
 AUTO_DEFAULTS = {
-    "retrain_every_h": 168, "bt_days": 180, "bt_pairs": 50,
+    "retrain_every_h": 72, "bt_days": 180, "bt_pairs": 50,
     "bt_timeout_s": 7200, "bt_no_cache": True,
     "min_oos_trades": 30, "min_oos_pf": 1.20, "min_oos_exp": 0.05, "max_oos_dd_r": 12.0,
     "min_is_pf": 1.15, "min_is_exp": 0.05, "max_degradation": 0.5, "beat_champion_by": 0.02,
