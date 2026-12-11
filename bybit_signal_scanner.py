@@ -318,7 +318,7 @@ def advance_position(pos, price, now_ts, P, check_time=True):
     if pos.get("closed") or not price or price <= 0: return None
     e, risk, ar, side = pos["entry"], pos["risk"], pos["atr_ref"], pos["side"]
     if e <= 0 or risk <= 0 or ar <= 0: return None
-        # Жесткий тайм-стоп для всех (3 дня)
+        # Жесткий тайм-стоп (48 часов = 3 * hold)
     if check_time and (now_ts - pos["entry_ts"]) >= P["hold_candles"] * CANDLE_SEC * 3:
         return _close_pos(pos, price, now_ts, "time_max")
     # Обычный тайм-стоп (16 часов), если не в BE
@@ -926,7 +926,7 @@ def open_position(sym, sig, price, lv):
                   f"🔒 BE +{P['be_at_r']}R · трейл {P['trail_atr']}ATR · холд {P['hold_candles']} свечей")
     logger.info("OPEN %s %s %.8g sl=%.8g tp=%.8g", sym, sig["side"], price, lv["stop"], lv["target"])
 # ==================== ВЫХОД ====================
-REASONS = {"sl": "Stop-Loss", "be": "BE/Trailing", "tp": "Take-Profit", "time": "Time-Stop", "end": "Data-End"}
+REASONS = {"sl": "Stop-Loss", "be": "BE/Trailing", "tp": "Take-Profit", "time": "Time-Stop", "time_max": "Max-Hold", "end": "Data-End"}
 
 def feed_price(sym, price, ts=None, allow_entry=True):
     if not price or price <= 0: return
