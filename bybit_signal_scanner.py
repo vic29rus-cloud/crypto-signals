@@ -348,7 +348,7 @@ def advance_position(pos, price, now_ts, P, check_time=True):
 
 def simulate_setup(s, fut, P):
     lv = build_levels(s["side"], s["entry"], s["sweep_level"], s["atr"], P)
-    if lv is None or fut is None or len(fut) == 0: return None
+    if lv is None or lv["risk_pct"] > 8.0 or fut is None or len(fut) == 0: return None
     ets = s["ts"] + CANDLE_SEC
     pos = new_position(s["entry"], lv["stop"], lv["target"], lv["risk"], s["atr"], ets, s["side"])
     n = min(int(P["hold_candles"]), len(fut))
@@ -410,6 +410,7 @@ def evaluate_single(P, setups, split_ts):
         if not passes_filters(s, P) or guard_blocks(s["side"], P, s["guard"]): continue
         lv = build_levels(s["side"], s["entry"], s["sweep_level"], s["atr"], P)
         if not lv or lv["risk_pct"] < P["min_stop_pct"] - 1e-9: continue
+        if lv["risk_pct"] > 8.0: continue
         r = simulate_setup(s, s["future"], P)
         if r: rs.append(r["r"]); ts.append(r["ts"])
     if not rs: return None, None, None
@@ -543,7 +544,7 @@ def run_backtest(days=BT_DAYS, top_n=BT_TOP_N, use_cache=True, quick=False,
         for (sa, tp, hc), R in sim.items():
             valid = fm & np.isfinite(R)
             for msp in msps:
-                m = valid & (rp[sa] >= msp - 1e-9)
+                m = valid & (rp[sa] >= msp - 1e-9) & (rp[sa] <= 8.0)
                 mi, mo = m & is_a, m & oos_a
                 if np.count_nonzero(mi) < BT_MIN_IS_TRADES: continue
                 if np.count_nonzero(mo) < BT_MIN_OOS_TRADES: continue
