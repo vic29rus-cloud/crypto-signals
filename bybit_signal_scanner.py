@@ -294,10 +294,9 @@ def build_signal(symbol, s, P, g_ok=True):
     else:
         tp_pct = (lv["target"] - s["entry"]) / s["entry"] * 100
         
-    # ФИЛЬТР: Если тейк меньше 8%, пропускаем сетап
     # ФИЛЬТР: Если тейк меньше 10%, пропускаем сетап
     if tp_pct < 10.0:
-    return None
+        return None
         
     return {"symbol": symbol, "side": s["side"], "entry": s["entry"], "sweep_level": s["sweep_level"],
             "atr": s["atr"], "expires": time.time() + 1800, "rsi": s["rsi"], "adx": s["adx"],
