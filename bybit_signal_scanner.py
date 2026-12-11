@@ -902,6 +902,7 @@ def try_fill(sym, price):
         if guard_blocks(sig["side"], P, g_ok): return
         lv = build_levels(sig["side"], price, sig["sweep_level"], sig["atr"], P)
         if not lv or lv["risk_pct"] < P["min_stop_pct"] - 1e-9: return
+        if lv["risk_pct"] > 8.0: return
         if not can_enter(sym, sig["side"]): return
         open_position(sym, sig, price, lv)
 
