@@ -318,11 +318,19 @@ def advance_position(pos, price, now_ts, P, check_time=True):
     if pos.get("closed") or not price or price <= 0: return None
     e, risk, ar, side = pos["entry"], pos["risk"], pos["atr_ref"], pos["side"]
     if e <= 0 or risk <= 0 or ar <= 0: return None
-        # Жесткий тайм-стоп (48 часов = 3 * hold)
+            # Проверяем, открыта ли сделка в выходные (для лонгов)
+    is_weekend_long = False
+    if pos.get("side") == "long":
+        entry_wd = datetime.fromtimestamp(pos["entry_ts"], timezone.utc).weekday()
+        if entry_wd >= 5:  # 5 = суббота, 6 = воскресенье
+            is_weekend_long = True
+
+    # Жесткий тайм-стоп для всех (48 часов = 3 * hold)
     if check_time and (now_ts - pos["entry_ts"]) >= P["hold_candles"] * CANDLE_SEC * 3:
         return _close_pos(pos, price, now_ts, "time_max")
-    # Обычный тайм-стоп (16 часов), если не в BE
-    if check_time and not pos.get("be_moved", False) and (now_ts - pos["entry_ts"]) >= P["hold_candles"] * CANDLE_SEC:
+        
+    # Обычный тайм-стоп (16 часов), если не в BE и не выходной лонг
+    if check_time and not pos.get("be_moved", False) and not is_weekend_long and (now_ts - pos["entry_ts"]) >= P["hold_candles"] * CANDLE_SEC:
         return _close_pos(pos, price, now_ts, "time")
     if side == "short":
         if price < pos["lowest"]: pos["lowest"] = float(price)
