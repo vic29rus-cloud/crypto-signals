@@ -319,7 +319,7 @@ def advance_position(pos, price, now_ts, P, check_time=True):
     e, risk, ar, side = pos["entry"], pos["risk"], pos["atr_ref"], pos["side"]
     if e <= 0 or risk <= 0 or ar <= 0: return None
     
-    # Проверяем, открыта ли сделка в выходные (для лонгов) 
+  # Проверяем, открыта ли сделка в выходные (для лонгов) 
     is_weekend_long = False
     if pos.get("side") == "long":
         try:
