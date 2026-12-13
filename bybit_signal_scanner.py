@@ -295,7 +295,7 @@ def build_signal(symbol, s, P, g_ok=True):
         tp_pct = (lv["target"] - s["entry"]) / s["entry"] * 100
         
     # ФИЛЬТР: Если тейк меньше 10%, пропускаем сетап
-    if tp_pct < 10.0:
+    if tp_pct < 5.0:
         return None
         
     return {"symbol": symbol, "side": s["side"], "entry": s["entry"], "sweep_level": s["sweep_level"],
@@ -359,10 +359,10 @@ def simulate_setup(s, fut, P):
     if lv is None or lv["risk_pct"] > 8.0 or fut is None or len(fut) == 0: return None
     e = s["entry"]
     tp_pct = ((e - lv["target"]) if s["side"] == "short" else (lv["target"] - e)) / e * 100
-    if tp_pct < 10.0: return None
+    if tp_pct < 5.0: return None
     ets = s["ts"] + CANDLE_SEC
     pos = new_position(s["entry"], lv["stop"], lv["target"], lv["risk"], s["atr"], ets, s["side"])
-    n = min(int(P["hold_candles"]), len(fut))
+    n = min(int(P["hold_candles"]) * 3, len(fut))
     short = s["side"] == "short"
     for j in range(n):
         hi, lo, cl = float(fut[j, 0]), float(fut[j, 1]), float(fut[j, 2])
@@ -447,7 +447,7 @@ def run_backtest(days=BT_DAYS, top_n=BT_TOP_N, use_cache=True, quick=False,
     trs = [True] if quick else TEST_TREND15
     sides = [(True, True)] if quick else TEST_SIDES
     gsides = ["both"] if quick else TEST_GUARDS_SIDE
-    max_hold = max(holds)
+    max_hold = max(holds) * 3
 
     pairs = get_universe(top_n, BT_MIN_TURNOVER)
     if not pairs: print("❌ Вселенная пуста"); return None
