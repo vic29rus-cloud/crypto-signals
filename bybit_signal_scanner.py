@@ -318,12 +318,13 @@ def advance_position(pos, price, now_ts, P, check_time=True):
     if pos.get("closed") or not price or price <= 0: return None
     e, risk, ar, side = pos["entry"], pos["risk"], pos["atr_ref"], pos["side"]
     if e <= 0 or risk <= 0 or ar <= 0: return None
+    
     # Проверяем, открыта ли сделка в выходные (для лонгов)
     is_weekend_long = False
     if pos.get("side") == "long":
         try:
             ts = pos["entry_ts"]
-            if ts > 1e11: ts = ts / 1000.0
+            if ts > 1e11: ts = ts / 1000.0  # бэктест хранит мс, live — секунды
             entry_wd = datetime.fromtimestamp(ts, timezone.utc).weekday()
             is_weekend_long = entry_wd >= 5
         except (OverflowError, OSError, ValueError):
@@ -336,6 +337,7 @@ def advance_position(pos, price, now_ts, P, check_time=True):
     # Обычный тайм-стоп (16 часов), если не в BE и не выходной лонг
     if check_time and not pos.get("be_moved", False) and not is_weekend_long and (now_ts - pos["entry_ts"]) >= P["hold_candles"] * CANDLE_SEC:
         return _close_pos(pos, price, now_ts, "time")
+        
     if side == "short":
         if price < pos["lowest"]: pos["lowest"] = float(price)
         if price >= pos["stop"]: return _close_pos(pos, pos["stop"], now_ts, "be" if pos["be_moved"] else "sl")
