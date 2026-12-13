@@ -319,11 +319,15 @@ def advance_position(pos, price, now_ts, P, check_time=True):
     e, risk, ar, side = pos["entry"], pos["risk"], pos["atr_ref"], pos["side"]
     if e <= 0 or risk <= 0 or ar <= 0: return None
             # Проверяем, открыта ли сделка в выходные (для лонгов)
-    is_weekend_long = False
+        is_weekend_long = False
     if pos.get("side") == "long":
-        entry_wd = datetime.fromtimestamp(pos["entry_ts"], timezone.utc).weekday()
-        if entry_wd >= 5:  # 5 = суббота, 6 = воскресенье
-            is_weekend_long = True
+        try:
+            ts = pos["entry_ts"]
+            if ts > 1e11: ts = ts / 1000.0  # бэктест хранит мс, live — секунды
+            entry_wd = datetime.fromtimestamp(ts, timezone.utc).weekday()
+            is_weekend_long = entry_wd >= 5
+        except (OverflowError, OSError, ValueError):
+            is_weekend_long = False
 
     # Жесткий тайм-стоп для всех (48 часов = 3 * hold)
     if check_time and (now_ts - pos["entry_ts"]) >= P["hold_candles"] * CANDLE_SEC * 3:
