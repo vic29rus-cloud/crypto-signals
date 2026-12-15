@@ -1526,7 +1526,7 @@ def run_auto():
     cfg = load_auto_cfg(); st = _rj(AUTO_STATE_FILE)
     child, bt_proc, bt_log, fails = None, None, None, 0
     last_rb = 0.0
-        def _next_retrain_ts(now_ts):
+            def _next_retrain_ts(now_ts):
         dt = datetime.fromtimestamp(now_ts, timezone.utc)
         candidates = []
         t1 = dt.replace(hour=12, minute=0, second=0, microsecond=0)
