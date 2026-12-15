@@ -295,7 +295,7 @@ def build_signal(symbol, s, P, g_ok=True):
         tp_pct = (lv["target"] - s["entry"]) / s["entry"] * 100
         
     # ФИЛЬТР: Если тейк меньше 10%, пропускаем сетап
-    if tp_pct < 5.0:
+    if tp_pct < 10.0:
         return None
         
     return {"symbol": symbol, "side": s["side"], "entry": s["entry"], "sweep_level": s["sweep_level"],
@@ -365,7 +365,7 @@ def simulate_setup(s, fut, P):
     if lv is None or lv["risk_pct"] > 8.0 or fut is None or len(fut) == 0: return None
     e = s["entry"]
     tp_pct = ((e - lv["target"]) if s["side"] == "short" else (lv["target"] - e)) / e * 100
-    if tp_pct < 5.0: return None
+    if tp_pct < 10.0: return None
     ets = s["ts"] + CANDLE_SEC
     pos = new_position(s["entry"], lv["stop"], lv["target"], lv["risk"], s["atr"], ets, s["side"])
     n = min(int(P["hold_candles"]) * 3, len(fut))
@@ -865,6 +865,7 @@ def guards_ok():
 
 # ==================== ВХОД ====================
 def on_closed_candle(sym, start):
+    if sym in ("BTCUSDT", "ETHUSDT"): return
     df = buf_to_df(sym)
     if df is None: return
     d = prepare(df, P); idx = len(d) - 1
@@ -907,6 +908,7 @@ def signal_worker():
         except Exception as e: logger.warning("setup %s: %s", sym, e)
 
 def try_fill(sym, price):
+    if sym in ("BTCUSDT", "ETHUSDT"): return
     with ENTRY_LOCK:
         now = time.time()
         with armed_lock: sig = ARMED.get(sym)
@@ -1608,7 +1610,7 @@ def run_auto():
                         stt.update({"applied_ts": time.time(), "prev_file": None}); _wj(AUTO_STATE_FILE, stt)
                         auto_notify(f"⏪ <b>ОТКАТ</b>: {n} сделок, exp {exp:+.3f}R. Возврат к прошлым параметрам.")
                         stop_child(child, cfg); child = _spawn("scan", ["--params", PARAMS_FILE])
-                        next_retrain = time.time() + cfg["retrain_every_h"] * 3600
+                        next_retrain = _next_retrain_ts(time.time())
                         stt["next_retrain_ts"] = next_retrain; _wj(AUTO_STATE_FILE, stt)
                     else:
                         last_spam = float(stt.get("last_spam_ts", 0))
