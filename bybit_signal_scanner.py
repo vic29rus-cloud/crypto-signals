@@ -9,7 +9,7 @@ BYBIT SWEEP SCANNER v25 — DUAL + AUTO (единый файл, FIXED)
 import os, sys, json, time, math, logging, logging.handlers, threading, signal, argparse
 import itertools, queue, subprocess, shutil, re as _re
 from collections import deque
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 import requests, pandas as pd, numpy as np
 try:
     import websocket
@@ -1524,7 +1524,22 @@ def run_auto():
     cfg = load_auto_cfg(); st = _rj(AUTO_STATE_FILE)
     child, bt_proc, bt_log, fails = None, None, None, 0
     last_rb = 0.0
-    next_retrain = float(st.get("next_retrain_ts", 0)) or (time.time() + (60 if os.path.exists(PARAMS_FILE) else 5))
+        def _next_retrain_ts(now_ts):
+        dt = datetime.fromtimestamp(now_ts, timezone.utc)
+        candidates = []
+        t1 = dt.replace(hour=12, minute=0, second=0, microsecond=0)
+        if t1 <= dt:
+            t1 += timedelta(days=1)
+        candidates.append(t1)
+        if dt.weekday() == 6 and dt.hour < 22:
+            t2 = dt.replace(hour=22, minute=0, second=0, microsecond=0)
+            candidates.append(t2)
+        elif dt.weekday() < 6:
+            days_until_sunday = 6 - dt.weekday()
+            t2 = (dt + timedelta(days=days_until_sunday)).replace(hour=22, minute=0, second=0, microsecond=0)
+            candidates.append(t2)
+        return min(candidates).timestamp()
+      next_retrain = float(st.get("next_retrain_ts", 0)) or _next_retrain_ts(time.time())
 
     def _sig(s, f): STOP_EVENT.set()
     signal.signal(signal.SIGTERM, _sig); signal.signal(signal.SIGINT, _sig)
@@ -1564,7 +1579,7 @@ def run_auto():
                     rc = bt_proc.returncode; bt_proc = None
                     try: bt_log.close()
                     except Exception: pass
-                    next_retrain = time.time() + cfg["retrain_every_h"] * 3600
+                    next_retrain = _next_retrain_ts(time.time())
                     st = _rj(AUTO_STATE_FILE); st["next_retrain_ts"] = next_retrain
                     st["last_retrain_ts"] = time.time(); _wj(AUTO_STATE_FILE, st)
                     ch = _rj(CHALLENGER_FILE)
