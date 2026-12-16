@@ -1328,7 +1328,7 @@ def send_auto():
     L = ["🤖 <b>AUTO-супервизор</b>",
          f"Поколение параметров: <b>{st.get('generation', 0)}</b>",
          f"Следующее переобучение: <b>{max(0, int((nr - time.time())/3600))} ч</b>" if nr else "не запланировано",
-         f"Интервал: {cfg.get('retrain_every_h', '?')} ч · история {cfg.get('bt_days','?')} сут · топ-{cfg.get('bt_pairs','?')}",
+         f"Расписание: 12:00 UTC ежедневно + вс 22:00 UTC · история {cfg.get('bt_days','?')} сут · топ-{cfg.get('bt_pairs','?')}",
          f"Гейт: OOS ≥{cfg.get('min_oos_trades','?')} сделок, PF ≥{cfg.get('min_oos_pf','?')}, exp ≥{cfg.get('min_oos_exp','?')}R"]
     exp, n = live_expectancy(float(st.get("applied_ts", 0)), cfg.get("rollback_window", 30))
     if exp is not None: L.append(f"Живая экспектация: <b>{exp:+.3f}R</b> на {n} сделках")
@@ -1419,7 +1419,7 @@ AUTO_LOG_FILE   = os.path.join(WORK_DIR, "sweep_auto.log")
 os.makedirs(PARAMS_HIST_DIR, exist_ok=True)
 
 AUTO_DEFAULTS = {
-    "retrain_every_h": 72, "bt_days": 180, "bt_pairs": 50,
+    "bt_days": 180, "bt_pairs": 50,
     "bt_timeout_s": 7200, "bt_no_cache": True,
     "min_oos_trades": 30, "min_oos_pf": 1.20, "min_oos_exp": 0.05, "max_oos_dd_r": 12.0,
     "min_is_pf": 1.15, "min_is_exp": 0.05, "max_degradation": 0.5, "beat_champion_by": 0.02,
