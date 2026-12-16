@@ -1517,6 +1517,22 @@ def stop_child(proc, cfg):
     except Exception:
         try: proc.kill(); proc.wait(timeout=15)
         except Exception: pass
+def _next_retrain_ts(now_ts):
+    dt = datetime.fromtimestamp(now_ts, timezone.utc)
+    candidates = []
+    t1 = dt.replace(hour=12, minute=0, second=0, microsecond=0)
+    if t1 <= dt:
+        t1 += timedelta(days=1)
+    candidates.append(t1)
+    if dt.weekday() == 6 and dt.hour < 22:
+        t2 = dt.replace(hour=22, minute=0, second=0, microsecond=0)
+        candidates.append(t2)
+    elif dt.weekday() < 6:
+        days_until_sunday = 6 - dt.weekday()
+        t2 = (dt + timedelta(days=days_until_sunday)).replace(hour=22, minute=0, second=0, microsecond=0)
+        candidates.append(t2)
+    return min(candidates).timestamp()
+
 
 def run_auto():
     global TG_WORKER_ON
@@ -1526,22 +1542,8 @@ def run_auto():
     cfg = load_auto_cfg(); st = _rj(AUTO_STATE_FILE)
     child, bt_proc, bt_log, fails = None, None, None, 0
     last_rb = 0.0
-            def _next_retrain_ts(now_ts):
-        dt = datetime.fromtimestamp(now_ts, timezone.utc)
-        candidates = []
-        t1 = dt.replace(hour=12, minute=0, second=0, microsecond=0)
-        if t1 <= dt:
-            t1 += timedelta(days=1)
-        candidates.append(t1)
-        if dt.weekday() == 6 and dt.hour < 22:
-            t2 = dt.replace(hour=22, minute=0, second=0, microsecond=0)
-            candidates.append(t2)
-        elif dt.weekday() < 6:
-            days_until_sunday = 6 - dt.weekday()
-            t2 = (dt + timedelta(days=days_until_sunday)).replace(hour=22, minute=0, second=0, microsecond=0)
-            candidates.append(t2)
-        return min(candidates).timestamp()
-      next_retrain = float(st.get("next_retrain_ts", 0)) or _next_retrain_ts(time.time())
+            
+    next_retrain = float(st.get("next_retrain_ts", 0)) or _next_retrain_ts(time.time())
 
     def _sig(s, f): STOP_EVENT.set()
     signal.signal(signal.SIGTERM, _sig); signal.signal(signal.SIGINT, _sig)
