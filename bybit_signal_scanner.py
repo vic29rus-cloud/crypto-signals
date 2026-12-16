@@ -1550,7 +1550,7 @@ def run_auto():
 
     def _sig(s, f): STOP_EVENT.set()
     signal.signal(signal.SIGTERM, _sig); signal.signal(signal.SIGINT, _sig)
-        auto_notify(f"🤖 <b>AUTO-режим запущен</b>\nПереобучение: 12:00 UTC ежедневно + вс 22:00 UTC · "
+    auto_notify(f"🤖 <b>AUTO-режим запущен</b>\nПереобучение: 12:00 UTC ежедневно + вс 22:00 UTC · "
                 f"{cfg['bt_days']} сут · топ-{cfg['bt_pairs']} пар\n"
                 f"Гейт: OOS ≥{cfg['min_oos_trades']} сделок, PF ≥{cfg['min_oos_pf']}, exp ≥{cfg['min_oos_exp']}R\n"
                 f"Откат при exp < {cfg['rollback_min_exp']}R на {cfg['rollback_window']} сделках\n"
