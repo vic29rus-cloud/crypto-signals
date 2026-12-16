@@ -1545,10 +1545,12 @@ def run_auto():
     last_rb = 0.0
             
     next_retrain = float(st.get("next_retrain_ts", 0)) or _next_retrain_ts(time.time())
+    st["next_retrain_ts"] = next_retrain; _wj(AUTO_STATE_FILE, st)
+    st["next_retrain_ts"] = next_retrain; _wj(AUTO_STATE_FILE, st)
 
     def _sig(s, f): STOP_EVENT.set()
     signal.signal(signal.SIGTERM, _sig); signal.signal(signal.SIGINT, _sig)
-    auto_notify(f"🤖 <b>AUTO-режим запущен</b>\nПереобучение каждые {cfg['retrain_every_h']} ч · "
+        auto_notify(f"🤖 <b>AUTO-режим запущен</b>\nПереобучение: 12:00 UTC ежедневно + вс 22:00 UTC · "
                 f"{cfg['bt_days']} сут · топ-{cfg['bt_pairs']} пар\n"
                 f"Гейт: OOS ≥{cfg['min_oos_trades']} сделок, PF ≥{cfg['min_oos_pf']}, exp ≥{cfg['min_oos_exp']}R\n"
                 f"Откат при exp < {cfg['rollback_min_exp']}R на {cfg['rollback_window']} сделках\n"
