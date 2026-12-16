@@ -909,6 +909,7 @@ def signal_worker():
 
 def try_fill(sym, price):
     if sym in ("BTCUSDT", "ETHUSDT"): return
+    if sym in ("BTCUSDT", "ETHUSDT"): return
     with ENTRY_LOCK:
         now = time.time()
         with armed_lock: sig = ARMED.get(sym)
