@@ -1543,9 +1543,8 @@ def run_auto():
     cfg = load_auto_cfg(); st = _rj(AUTO_STATE_FILE)
     child, bt_proc, bt_log, fails = None, None, None, 0
     last_rb = 0.0
-            
+
     next_retrain = float(st.get("next_retrain_ts", 0)) or _next_retrain_ts(time.time())
-    st["next_retrain_ts"] = next_retrain; _wj(AUTO_STATE_FILE, st)
     st["next_retrain_ts"] = next_retrain; _wj(AUTO_STATE_FILE, st)
 
     def _sig(s, f): STOP_EVENT.set()
