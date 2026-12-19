@@ -53,7 +53,7 @@ DEFAULTS = {
 }
 
 # ---- бэктест ----
-BT_TOP_N, BT_DAYS, BT_MIN_TURNOVER = 50, 180, 300_000
+BT_TOP_N, BT_DAYS, BT_MIN_TURNOVER = 100, 180, 300_000
 BT_OOS_FRACTION = 0.30
 BT_MIN_IS_TRADES, BT_MIN_OOS_TRADES, BT_MIN_PF = 40, 25, 1.15
 TEST_STOP_ATR = [1.5, 2.0, 2.5]
@@ -469,6 +469,7 @@ def run_backtest(days=BT_DAYS, top_n=BT_TOP_N, use_cache=True, quick=False,
         try:
             df = drop_forming(fetch_history(sym, TF, days, use_cache), TF)
             if df is None or len(df) < 500: continue
+            if len(df) < int(days * 0.8): continue
             d = prepare(df, base)
             rsi_map[sym] = pd.Series(d["rsi"].values, index=d["start"].values)
             for i in range(40, len(d) - max_hold - 1):
@@ -622,7 +623,7 @@ ENTRY_TOLERANCE_PCT  = 0.30
 ARM_TTL_S            = 1800
 NOTIFY_ARMED         = True
 ARMED_NOTIFY_MAX_10M = 6
-CB_CONSEC_LOSSES, CB_DAILY_LOSS_PCT, CB_PAUSE_S = 3, -2.0, 12 * 3600
+CB_CONSEC_LOSSES, CB_DAILY_LOSS_PCT, CB_PAUSE_S = 3, -2.0, 6 * 3600
 
 STATUS_INTERVAL_S, MANAGE_SLEEP_S, RESYNC_INTERVAL_S = 7200, 5, 1800
 WS_KLINE_BUFFER, SEED_BARS, WS_TICKER_MAX = 260, 220, 60
@@ -1328,7 +1329,7 @@ def send_auto():
     L = ["🤖 <b>AUTO-супервизор</b>",
          f"Поколение параметров: <b>{st.get('generation', 0)}</b>",
          f"Следующее переобучение: <b>{max(0, int((nr - time.time())/3600))} ч</b>" if nr else "не запланировано",
-         f"Расписание: 12:00 UTC ежедневно + вс 22:00 UTC · история {cfg.get('bt_days','?')} сут · топ-{cfg.get('bt_pairs','?')}",
+         f"Расписание: 07:00 UTC ежедневно + вс 22:00 UTC · история {cfg.get('bt_days','?')} сут · топ-{cfg.get('bt_pairs','?')}",
          f"Гейт: OOS ≥{cfg.get('min_oos_trades','?')} сделок, PF ≥{cfg.get('min_oos_pf','?')}, exp ≥{cfg.get('min_oos_exp','?')}R"]
     exp, n = live_expectancy(float(st.get("applied_ts", 0)), cfg.get("rollback_window", 30))
     if exp is not None: L.append(f"Живая экспектация: <b>{exp:+.3f}R</b> на {n} сделках")
@@ -1521,7 +1522,7 @@ def stop_child(proc, cfg):
 def _next_retrain_ts(now_ts):
     dt = datetime.fromtimestamp(now_ts, timezone.utc)
     candidates = []
-    t1 = dt.replace(hour=12, minute=0, second=0, microsecond=0)
+    t1 = dt.replace(hour=7, minute=0, second=0, microsecond=0)
     if t1 <= dt:
         t1 += timedelta(days=1)
     candidates.append(t1)
@@ -1549,7 +1550,7 @@ def run_auto():
 
     def _sig(s, f): STOP_EVENT.set()
     signal.signal(signal.SIGTERM, _sig); signal.signal(signal.SIGINT, _sig)
-    auto_notify(f"🤖 <b>AUTO-режим запущен</b>\nПереобучение: 12:00 UTC ежедневно + вс 22:00 UTC · "
+    auto_notify(f"🤖 <b>AUTO-режим запущен</b>\nПереобучение: 07:00 UTC ежедневно + вс 22:00 UTC · "
                 f"{cfg['bt_days']} сут · топ-{cfg['bt_pairs']} пар\n"
                 f"Гейт: OOS ≥{cfg['min_oos_trades']} сделок, PF ≥{cfg['min_oos_pf']}, exp ≥{cfg['min_oos_exp']}R\n"
                 f"Откат при exp < {cfg['rollback_min_exp']}R на {cfg['rollback_window']} сделках\n"
