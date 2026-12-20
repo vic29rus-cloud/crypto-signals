@@ -33,7 +33,7 @@ BASE_URL = "https://api.bybit.com"
 WS_URL = "wss://stream.bybit.com/v5/public/spot"
 SESSION = requests.Session()
 
-TF, CANDLE_SEC = "15", 900
+TF, CANDLE_SEC = "60", 3600
 CANDLE_MS = CANDLE_SEC * 1000
 INTERVAL_MS = {"15": 900_000, "60": 3_600_000, "240": 14_400_000, "D": 86_400_000}
 
@@ -621,7 +621,7 @@ ENTRY_COOLDOWN_S     = 3600
 PAIR_LOSS_COOLDOWN_S = 86400
 BE_EXIT_COOLDOWN_S   = 4 * 3600
 ENTRY_TOLERANCE_PCT  = 0.30
-ARM_TTL_S            = 1800
+ARM_TTL_S            = 3600
 NOTIFY_ARMED         = True
 ARMED_NOTIFY_MAX_10M = 6
 CB_CONSEC_LOSSES, CB_DAILY_LOSS_PCT, CB_PAUSE_S = 3, -2.0, 6 * 3600
