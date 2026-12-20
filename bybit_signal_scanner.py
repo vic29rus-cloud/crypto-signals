@@ -470,6 +470,7 @@ def run_backtest(days=BT_DAYS, top_n=BT_TOP_N, use_cache=True, quick=False,
             df = drop_forming(fetch_history(sym, TF, days, use_cache), TF)
             if df is None or len(df) < 500: continue
             if len(df) < int(days * 0.8): continue
+            if len(df) < int(days * 0.8): continue
             d = prepare(df, base)
             rsi_map[sym] = pd.Series(d["rsi"].values, index=d["start"].values)
             for i in range(40, len(d) - max_hold - 1):
