@@ -295,7 +295,7 @@ def build_signal(symbol, s, P, g_ok=True):
         tp_pct = (lv["target"] - s["entry"]) / s["entry"] * 100
         
     # ФИЛЬТР: Если тейк меньше 10%, пропускаем сетап
-    if tp_pct < 10.0:
+    if tp_pct < 7.0:
         return None
         
     return {"symbol": symbol, "side": s["side"], "entry": s["entry"], "sweep_level": s["sweep_level"],
@@ -365,7 +365,7 @@ def simulate_setup(s, fut, P):
     if lv is None or lv["risk_pct"] > 8.0 or fut is None or len(fut) == 0: return None
     e = s["entry"]
     tp_pct = ((e - lv["target"]) if s["side"] == "short" else (lv["target"] - e)) / e * 100
-    if tp_pct < 10.0: return None
+    if tp_pct < 7.0: return None
     ets = s["ts"] + CANDLE_SEC
     pos = new_position(s["entry"], lv["stop"], lv["target"], lv["risk"], s["atr"], ets, s["side"])
     n = min(int(P["hold_candles"]) * 3, len(fut))
