@@ -17,6 +17,16 @@ STABLE_BASES = {"EUR","GBP","JPY","AUD","CAD","CHF","TRY","BRL","MXN","INR","SGD
  "NOK","SEK","USDC","DAI","TUSD","FDUSD","PYUSD","USDD","USDE","USDS","RLUSD","USDX","USD1","GUSD",
  "BUSD","USDP","USTC","USDY","SUSD","LUSD","FRAX","WUSD","XUSD","DUSD","AUSD","USDF","USD0","EURT",
  "EURS","EURI","USDR","USDTB","EURQ","EUROP","FRNT","BRL1","XAUT","PAXG","BTC","ETH"}
+TRADFI_BASES = {
+  "AAPL","AMZN","GOOGL","GOOG","META","MSFT","NVDA","TSLA","MSTR","COIN","HOOD",
+  "MARA","RIOT","PLTR","AMD","NFLX","BABA","INTC","ORCL","AVGO","SMCI","QCOM",
+  "JPM","BAC","WFC","GS","MS","WMT","COST","DIS","BA","NKE","PFE","LLY","UNH",
+  "XOM","CVX","OXY","BRKB","BRK-B","SPY","QQQ","TQQQ","SQQQ","IWM","DIA",
+  "SOXL","SOXS","TLT","GLD","SLV","USO","XAU","XAG","XAUT","PAXG","WTI",
+  "USOIL","UKOIL","NG","GAS","HG","COPPER","US500","US100","US30","NAS100",
+  "SPX500","GER40","UK100","JP225","VIX","VXX","UVXY"
+}
+EXCLUDED_BASES = STABLE_BASES | TRADFI_BASES
 
 DEFAULTS = {
     "accum_lookback": 20, "accum_range_atr": 4.0, "sweep_lookback": 10, "sweep_pen_atr": 0.3,
@@ -212,7 +222,8 @@ def status(a,t):
     return '\n'.join(lines)
 
 def enter(a,s,signal,q,t,min_tp=7):
-    if signal.get("side","long")!="long" or s in ("BTCUSDT","ETHUSDT"): return
+    if signal.get("side","long")!="long": return
+    if (s[:-4] if s.endswith("USDT") else s) in EXCLUDED_BASES: return
     if reason(a,t)!='разрешены' or s in a['positions'] or t<a['last'].get(s,0): return
     bid,ask,mark,rate,due=q
     e=ask*(1+SLIP)
@@ -316,7 +327,7 @@ def quotes():
             if not all(map(math.isfinite,q)) or not 0<q[0]<=q[1] or q[2]<=0: continue
             prices[s]=q
             v=float(x['turnover24h'])
-            if v>=300000 and s[:-4] not in STABLE_BASES: volume.append((v,s))
+            if v>=300000 and s[:-4] not in EXCLUDED_BASES: volume.append((v,s))
         except (ValueError,TypeError,KeyError): continue
     if 'BTCUSDT' not in prices: raise ValueError('Нет котировок BTC')
     return t,prices,[s for _,s in sorted(volume,reverse=True)[:100]]
@@ -337,6 +348,7 @@ def scan(symbols,hour):
             return
         pool,rs,watch,flat={},{},[],[]
         for s in symbols:
+            if (s[:-4] if s.endswith("USDT") else s) in EXCLUDED_BASES: continue
             if time.time()>hour+3600: break
             time.sleep(.13)
             try:
