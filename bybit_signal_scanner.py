@@ -134,7 +134,7 @@ def breadth_guard_series(rsi_map):
 
 
 P = dict(DEFAULTS, allow_short=False, stop_atr=2.5, tp_rr=2.5, hold_candles=64,
-         vol=1., trend_h1=False, min_stop_pct=.6)
+         vol=1., trend_h1=True, min_stop_pct=.6)
 FEE, SLIP = .0012, .0003
 FILE = Path(__file__).resolve().with_name('paper_account_v26.json')
 TOKEN, CHAT = (os.getenv(k,'').strip() for k in ('TELEGRAM_BOT_TOKEN','TELEGRAM_CHAT_ID'))
