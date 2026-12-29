@@ -18,13 +18,17 @@ STABLE_BASES = {"EUR","GBP","JPY","AUD","CAD","CHF","TRY","BRL","MXN","INR","SGD
  "BUSD","USDP","USTC","USDY","SUSD","LUSD","FRAX","WUSD","XUSD","DUSD","AUSD","USDF","USD0","EURT",
  "EURS","EURI","USDR","USDTB","EURQ","EUROP","FRNT","BRL1","XAUT","PAXG","BTC","ETH"}
 TRADFI_BASES = {
-  "AAPL","AMZN","GOOGL","GOOG","META","MSFT","NVDA","TSLA","MSTR","COIN","HOOD",
-  "MARA","RIOT","PLTR","AMD","NFLX","BABA","INTC","ORCL","AVGO","SMCI","QCOM",
-  "JPM","BAC","WFC","GS","MS","WMT","COST","DIS","BA","NKE","PFE","LLY","UNH",
-  "XOM","CVX","OXY","BRKB","BRK-B","SPY","QQQ","TQQQ","SQQQ","IWM","DIA",
-  "SOXL","SOXS","TLT","GLD","SLV","USO","XAU","XAG","XAUT","PAXG","WTI",
-  "USOIL","UKOIL","NG","GAS","HG","COPPER","US500","US100","US30","NAS100",
-  "SPX500","GER40","UK100","JP225","VIX","VXX","UVXY"
+    "AAPL","AMZN","GOOGL","GOOG","META","MSFT","NVDA","TSLA","MSTR","COIN","HOOD",
+    "MARA","RIOT","PLTR","AMD","NFLX","BABA","INTC","ORCL","AVGO","SMCI","QCOM",
+    "JPM","BAC","WFC","GS","MS","WMT","COST","DIS","BA","NKE","PFE","LLY","UNH",
+    "XOM","CVX","OXY","BRKB","BRK-B","SPY","QQQ","TQQQ","SQQQ","IWM","DIA",
+    "SOXL","SOXS","TLT","GLD","SLV","USO","XAU","XAG","XAUT","PAXG","WTI",
+    "USOIL","UKOIL","NG","COPPER","US500","US100","US30","NAS100",
+    "SPX500","GER40","UK100","JP225","VIX","VXX","UVXY",
+    # Токенизированные акции / ETF / сырьё, которые светились в логах:
+    "SAMSUNG","SKHY","SKHYNIX","SNDK","SNXX","KORU","DRAM",
+    "SPCX","CL","BZ","MU","CRWV","EWY","GPRO"
+}
 }
 EXCLUDED_BASES = STABLE_BASES | TRADFI_BASES
 
@@ -221,13 +225,13 @@ def status(a,t):
         lines.append(f"{x['symbol']} {x['why']} {x['net']:+.4f} USDT")
     return '\n'.join(lines)
 
-def enter(a,s,signal,q,t,min_tp=7):
+def enter(a,s,signal,q,t,min_tp=5):
     if signal.get("side","long")!="long": return
     if (s[:-4] if s.endswith("USDT") else s) in EXCLUDED_BASES: return
     if reason(a,t)!='разрешены' or s in a['positions'] or t<a['last'].get(s,0): return
     bid,ask,mark,rate,due=q
     e=ask*(1+SLIP)
-    if ask/bid>1.0015 or abs(e/signal['entry']-1)>.003: return
+    if ask/bid>1.0015 or abs(e/signal['entry']-1)>.005: return
     lv=build_levels('long',e,signal['sweep_level'],signal['atr'],P)
     if not lv or not .6<=lv['risk_pct']<=8 or lv['target']/e<1+min_tp/100-1e-10: return
     cap=totals(a)[4]
@@ -366,7 +370,7 @@ def scan(symbols,hour):
                     pool[s]=z
             except Exception:
                 logging.warning('Нет истории %s',s)
-        if len(rs)<max(20,len(symbols)*.8) or sum(pd.notna(v.iloc[-1]) for v in rs.values())<20:
+        if len(rs)<max(20,len(symbols)*.6) or sum(pd.notna(v.iloc[-1]) for v in rs.values())<20:
             raise ValueError('Мало данных')
         ok=bool(breadth_guard_series(rs)[0].iloc[-1])
         med=float(np.nanmedian([v.iloc[-1] for v in rs.values()]))
@@ -742,8 +746,9 @@ def supervisor():
             save({'next_retrain_ts':next_run(now)},RUN)
             try:
                 with (ROOT/'backtest_v26.log').open('a') as log:
-                    subprocess.run([sys.executable,str(Path(__file__).resolve()),'--mode','backtest'],
-                                   stdout=log,stderr=log,timeout=7200,check=True)
+                    subprocess.run([sys.executable,str(Path(__file__).resolve()),'--mode','backtest',
+                '--days','180','--pairs','50'],
+               stdout=log,stderr=log,timeout=14400,check=True)
                 publish(read(BT,{})['report'])
             except Exception:
                 publish('Тест не завершён, см. backtest_v26.log. Параметры не изменены.')
@@ -810,10 +815,10 @@ def main():
             h,candidates,msg=scans.get()
             if h==hour:
                 pool,market=candidates,msg
-                if t-hour<1800:
+                if t-hour<3600:
                     alerts=[f"{s} {z['entry']:.8g}" for s,z in pool.items() if s not in watched and a['seen'].get(s)!=z['ts']]
                     if alerts: events.append('🎯 Сетап LONG • окно до :30 UTC • '+', '.join(alerts[:6]))
-        if t>=hour+1800 or a.get('skip_hour')==hour: pool={}
+        if t>=hour+3600 or a.get('skip_hour')==hour: pool={}
         if not missing:
             for s,z in sorted(list(pool.items()),key=lambda x:-x[1]['vol_ratio']):
                 if s not in prices or a['seen'].get(s)==z['ts']:
