@@ -312,12 +312,23 @@ def update(a,p,q,t):
 
 def public(endpoint,**params):
     url='https://api.bybit.com/v5/market/'+endpoint+'?'+urlencode(dict(category='linear',**params))
-    with urlopen(url,timeout=10) as r:
-        j=json.load(r)
-    if j['retCode']!=0: raise ValueError(j['retCode'])
-    stamp=int(j['time'])/1000
-    if abs(time.time()-stamp)>15: raise ValueError('Устаревший ответ. Проверьте часы.')
-    return stamp,j['result']['list']
+    last=None
+    for attempt in range(6):
+        try:
+            with urlopen(url,timeout=10) as r:
+                j=json.load(r)
+            code=j.get('retCode')
+            if code==10006:
+                time.sleep(2.0*(attempt+1))
+                continue
+            if code!=0: raise ValueError(code)
+            stamp=int(j['time'])/1000
+            if abs(time.time()-stamp)>15: raise ValueError('Устаревший ответ. Проверьте часы.')
+            return stamp,j['result']['list']
+        except Exception as exc:
+            last=exc
+            time.sleep(1.0*(attempt+1))
+    raise last if last else ValueError('public failed')
 
 def quotes():
     t,rows=public('tickers')
@@ -877,7 +888,7 @@ def backtest(days,pairs):
                 nxt=int(part[-1][0])-1
                 if nxt>=cursor: raise ValueError()
                 cursor=nxt
-                time.sleep(.15)
+                time.sleep(.5)
             d=pd.DataFrame([list(map(float,x[:6])) for x in reversed(rows)],
                 columns=['start','open','high','low','close','volume'])
             if len(d)<days*24+100 or d.start.iloc[-1]!=(end-3600)*1000 or not d.start.diff().dropna().eq(3600000).all():
