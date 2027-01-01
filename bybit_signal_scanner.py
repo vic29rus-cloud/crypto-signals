@@ -25,9 +25,9 @@ TRADFI_BASES = {
     "SOXL","SOXS","TLT","GLD","SLV","USO","XAU","XAG","XAUT","PAXG","WTI",
     "USOIL","UKOIL","NG","COPPER","US500","US100","US30","NAS100",
     "SPX500","GER40","UK100","JP225","VIX","VXX","UVXY",
-    # Токенизированные акции / ETF / сырьё, которые светились в логах:
     "SAMSUNG","SKHY","SKHYNIX","SNDK","SNXX","KORU","DRAM",
-    "SPCX","CL","BZ","MU","CRWV","EWY","GPRO"
+    "SPCX","CL","BZ","MU","CRWV","EWY","GPRO",
+    "NVD","NBIS","CRCL","MUU","BMNR","MELI"
 }
 EXCLUDED_BASES = STABLE_BASES | TRADFI_BASES
 
