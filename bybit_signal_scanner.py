@@ -709,7 +709,14 @@ def refresh(a,t,pool,missing):
     feed='WS + REST' if t-ws_seen<15 else 'REST'
     choices['/bank']=bank+'\nСессии • последние 30\n'+sessions
     choices['ledger']=[datetime.fromtimestamp(x['at'],timezone.utc).strftime('%d.%m.%y %H:%M')+f" №{x['session']} • {x['kind']} +{x['cents']/100:.2f}" for x in reversed(b['deposits'])]
-    snapshot=bank+f"\n\nСЕССИЯ №{session_number} • внесено {a.get('inflow',100.):.2f}\n"+status(a,t)+f'\n{feed} • ожидают входа {len(pool)}\n'+stats(a)+'\n'+profit+'\n'+auto_msg
+    snapshot=(
+        status(a,t)
+        + f"\n\n📡 СВЯЗЬ: {feed} • ожидают входа (пул H1): {len(pool)}"
+        + f"\n📈 {stats(a)}"
+        + f"\n💵 {profit}"
+        + f"\n\n{bank}"
+        + f"\n\n🤖 {auto_msg}"
+    )
     if missing: snapshot+='\n⚠️ Нет цены '+','.join(missing)+' • новые входы заблокированы'
 
 # Поток котировок только для открытых позиций. Из свечей цены выходов не берём.
