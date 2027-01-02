@@ -210,20 +210,46 @@ def status(a,t):
     eq,u,m,f,c=totals(a)
     n=len(a['trades'])
     w=sum(x['net']>0 for x in a['trades'])
-    lines=['🧪 v26 • ВИРТУАЛЬНО • USDT Perpetual 1× • LONG',
-           f"💰 Капитал сессии {eq:.4f} USDT ({100*(eq/a.get('inflow',100.)-1):+.4f}%)",
-           f"Баланс {a['wallet']:.4f} | плавающий {u:+.4f}",
-           f'Занято {m:.2f} | свободно {f:.2f} | лимит входа {c:.2f}',
-           f"За {a['day']} UTC {eq-a['base']:+.4f} USDT | макс. просадка {a['dd']:.2f}%",
-           f"Комиссии {a['fees']:.4f} | funding ≈ {a['funding']:+.4f}",
-           f"Закрыто {n}, в плюс {w} | серия потерь {a['streak']} | разрывы данных {a['gaps']}",
-           f"Входы: {reason(a,t)} | открыто {len(a['positions'])}/3",market]
+    lines=['📡 СТАТУС v26 • ВИРТУАЛЬНЫЙ СЧЁТ • LONG 1×',
+           f"📌 ОТКРЫТЫЕ ПОЗИЦИИ ({len(a['positions'])}/3):"]
+    if not a['positions']:
+        lines.append('— нет открытых позиций')
     for s,p in a['positions'].items():
-        lines.append(f"{s} {p['qty']*p['entry']:.2f} USDT • {p['entry']:.8g} → {p['mark']:.8g} • {(p['mark']-p['entry'])*p['qty']:+.4f}\nSL {p['stop']:.8g} • TP {p['target']:.8g} • MFE {p['mfe']:.2f}% MAE {p['mae']:.2f}%")
+        e=p['entry']; mk=p['mark']; qty=p['qty']
+        pnl_usd=(mk-e)*qty
+        pnl_pct=(mk/e-1)*100
+        sl_pct=(p['stop']/e-1)*100
+        tp_pct=(p['target']/e-1)*100
+        stage=p.get('stage',0)
+        if stage<3:
+            nxt_r=(.75,1.,1.5)[stage]
+            nxt=e+nxt_r*p['risk']
+            nxt_txt=f"след. {nxt_r}R @ {nxt:.6g}"
+        else:
+            nxt_txt=f"остаток до TP {p['target']:.6g}"
+        lines.append(
+            f"🔹 {s} • {p['qty']*p['entry']:.2f} USDT\n"
+            f"   {e:.6g} → {mk:.6g} ({pnl_pct:+.2f}%) • {pnl_usd:+.4f} USDT\n"
+            f"   🛑 SL {p['stop']:.6g} ({sl_pct:+.2f}%) | 🎯 TP {p['target']:.6g} ({tp_pct:+.2f}%)\n"
+            f"   MFE {p['mfe']:+.2f}% | MAE {p['mae']:+.2f}% | частичных: {stage}/3 | {nxt_txt}"
+        )
+    lines += [
+        '',
+        '💰 КАПИТАЛ И БАЛАНС:',
+        f"• Капитал: {eq:.4f} USDT ({100*(eq/a.get('inflow',100.)-1):+.2f}%)",
+        f"• Баланс: {a['wallet']:.4f} | плавающий: {u:+.4f}",
+        f"• Занято: {m:.2f} | свободно: {f:.2f} | лимит входа: {c:.2f}",
+        f"• За {a['day']} UTC: {eq-a['base']:+.4f} USDT | макс. просадка: {a['dd']:.2f}%",
+        f"• Комиссии: {a['fees']:.4f} | funding: {a['funding']:+.4f}",
+        '',
+        '📊 ТОРГОВЛЯ И РЫНОК:',
+        f"• Входы: {reason(a,t)} | открыто {len(a['positions'])}/3",
+        f"• Закрыто: {n} (в плюс {w}) | серия потерь: {a['streak']} | разрывы: {a['gaps']}",
+        f"• Рынок: {market}"
+    ]
     for x in a['trades'][-3:]:
-        lines.append(f"{x['symbol']} {x['why']} {x['net']:+.4f} USDT")
+        lines.append(f"  ↳ {x['symbol']} {x['why']} {x['net']:+.4f} USDT")
     return '\n'.join(lines)
-
 def enter(a,s,signal,q,t,min_tp=5):
     if signal.get("side","long")!="long": return
     if (s[:-4] if s.endswith("USDT") else s) in EXCLUDED_BASES: return
