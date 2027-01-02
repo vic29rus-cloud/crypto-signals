@@ -1095,7 +1095,7 @@ def test_bank():
         assert a['bank']['past'][-1]['fees']>0
         assert totals(a)[4]==10
         assert a['inflow']==100.0
-        assert '+0.0000%' in status(a,t+2)
+        assert '+0.00%' in status(a,t+2)
         assert len(list(ROOT.glob('archive*')))==2
         print('BANK_OK')
 
